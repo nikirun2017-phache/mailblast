@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Contact {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  firstName    String?
+  lastName     String?
+  metadata     Json?
+  unsubscribed Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sendLogs SendLog[]
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  name      String
+  subject   String
+  bodyHtml  String
+  bodyText  String?
+  variables String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campaigns Campaign[]
+}
+
+model Campaign {
+  id          String         @id @default(cuid())
+  name        String
+  status      CampaignStatus @default(DRAFT)
+  templateId  String
+  template    Template       @relation(fields: [templateId], references: [id])
+  totalCount  Int            @default(0)
+  sentCount   Int            @default(0)
+  failedCount Int            @default(0)
+  openCount   Int            @default(0)
+  scheduledAt DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  sendLogs SendLog[]
+}
+
+model SendLog {
+  id         String     @id @default(cuid())
+  campaignId String
+  campaign   Campaign   @relation(fields: [campaignId], references: [id])
+  contactId  String
+  contact    Contact    @relation(fields: [contactId], references: [id])
+  status     SendStatus @default(PENDING)
+  messageId  String?
+  error      String?
+  openedAt   DateTime?
+  sentAt     DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@unique([campaignId, contactId])
+}
+
+enum CampaignStatus {
+  DRAFT
+  QUEUED
+  SENDING
+  COMPLETED
+  FAILED
+  PAUSED
+}
+
+enum SendStatus {
+  PENDING
+  SENT
+  FAILED
+  BOUNCED
+  OPENED
+}
